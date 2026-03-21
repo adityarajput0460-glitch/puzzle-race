@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<title>Puzzle Race — Multiplayer Sliding Puzzle</title>
+<meta name="description" content="Race your friends in a multiplayer sliding puzzle! Daily challenges, image uploads, and real-time competition."/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap');
+:root{--ink:#0d0d0d;--paper:#f5f0e8;--cream:#ede8dc;--fold:#d4cfc2;--stamp:#c8392b;--stamp2:#2563a8;--stamp3:#1a7a4a;--ink-light:#3a3530;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--paper);color:var(--ink);font-family:'DM Mono',monospace;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+@media(max-width:480px){body{padding:10px;align-items:flex-start;}}
+body::before{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(transparent,transparent 27px,rgba(100,120,200,0.07) 27px,rgba(100,120,200,0.07) 28px);pointer-events:none;z-index:0;}
+#app{position:relative;z-index:1;width:100%;max-width:980px;}
+#rotatePrompt{display:none;position:fixed;inset:0;background:var(--ink);color:var(--paper);z-index:9999;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:40px;}
+#rotatePrompt .ricon{font-size:3rem;margin-bottom:16px;}
+#rotatePrompt p{font-family:'DM Mono',monospace;font-size:0.85rem;letter-spacing:2px;line-height:1.8;}
+@media(max-height:450px) and (max-width:900px) and (orientation:landscape){#rotatePrompt{display:flex;}}
+.screen{animation:su 0.3s ease;}
+@keyframes su{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.hidden{display:none!important;}
+.mast{text-align:center;margin-bottom:24px;padding-bottom:14px;border-bottom:3px double var(--ink);}
+.mast h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.8rem,10vw,5rem);letter-spacing:4px;line-height:1;}
+.mast-sub{font-size:0.62rem;letter-spacing:5px;text-transform:uppercase;color:var(--ink-light);margin-top:4px;}
+.card{background:var(--cream);border:1px solid var(--fold);border-radius:2px;padding:22px;margin-bottom:14px;box-shadow:3px 3px 0 var(--fold);position:relative;}
+.card::before{content:'';position:absolute;top:0;left:24px;right:24px;height:3px;background:repeating-linear-gradient(90deg,var(--stamp) 0,var(--stamp) 6px,transparent 6px,transparent 10px);}
+.clabel{font-size:0.58rem;letter-spacing:4px;text-transform:uppercase;color:var(--ink-light);margin-bottom:12px;margin-top:6px;}
+input[type="text"],input[type="number"]{width:100%;background:var(--paper);border:none;border-bottom:2px solid var(--ink);padding:10px 4px;font-family:'DM Mono',monospace;font-size:0.95rem;color:var(--ink);outline:none;margin-bottom:16px;transition:border-color 0.15s;}
+input:focus{border-color:var(--stamp);}
+input::placeholder{color:var(--fold);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 22px;font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:2px;cursor:pointer;border:2px solid var(--ink);border-radius:1px;transition:all 0.1s;width:100%;margin-bottom:8px;background:var(--paper);color:var(--ink);box-shadow:3px 3px 0 var(--ink);}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink);}
+.btn:active{transform:translate(1px,1px);box-shadow:2px 2px 0 var(--ink);}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important;box-shadow:3px 3px 0 var(--ink)!important;}
+.btn-red{background:var(--stamp);color:#fff;border-color:var(--stamp);box-shadow:3px 3px 0 #7a1a10;}
+.btn-red:hover{box-shadow:5px 5px 0 #7a1a10;}
+.btn-blue{background:var(--stamp2);color:#fff;border-color:var(--stamp2);box-shadow:3px 3px 0 #0f3d6e;}
+.btn-blue:hover{box-shadow:5px 5px 0 #0f3d6e;}
+.btn-green{background:var(--stamp3);color:#fff;border-color:var(--stamp3);box-shadow:3px 3px 0 #0e4a2b;}
+.btn-green:hover{box-shadow:5px 5px 0 #0e4a2b;}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:560px){.lgrid{grid-template-columns:1fr;}}
+.link-box{background:var(--paper);border:2px dashed var(--fold);border-radius:2px;padding:12px 14px;word-break:break-all;font-size:0.73rem;line-height:1.6;color:var(--ink-light);margin-bottom:14px;cursor:pointer;transition:border-color 0.15s;position:relative;}
+.link-box:hover{border-color:var(--stamp);}
+.link-box .ch{position:absolute;top:7px;right:9px;font-size:0.58rem;letter-spacing:2px;text-transform:uppercase;color:var(--stamp);}
+.code-big{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;letter-spacing:10px;color:var(--ink);display:block;margin:4px 0;}
+.pip{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--fold);display:inline-block;}
+.pip.on{background:var(--stamp3);animation:bl 1.4s infinite;}
+.pip.wait{background:var(--stamp);animation:bl 0.9s infinite;}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:0.3}}
+/* Player chips */
+.player-list{display:flex;flex-direction:column;gap:7px;margin-bottom:16px;}
+.pchip{display:flex;align-items:center;gap:10px;padding:9px 13px;background:var(--paper);border:1px solid var(--fold);border-radius:1px;font-size:0.8rem;transition:border-color 0.2s,background 0.2s;}
+.pchip.rdy{border-color:var(--stamp3);background:rgba(26,122,74,0.07);}
+.pchip.me{border-left:3px solid var(--stamp);}
+.pchip-name{flex:1;font-weight:500;}
+.pchip-tag{font-size:0.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--ink-light);}
+.pslot{border:1px dashed var(--fold);border-radius:1px;padding:9px 13px;font-size:0.75rem;color:var(--fold);font-style:italic;}
+/* Upload */
+.uzone{border:2px dashed var(--fold);border-radius:2px;padding:24px 14px;text-align:center;cursor:pointer;transition:border-color 0.15s,background 0.15s;margin-bottom:14px;}
+.uzone:hover{border-color:var(--stamp2);background:rgba(37,99,168,0.04);}
+.uzone.filled{border-style:solid;border-color:var(--stamp3);padding:8px;}
+.uzone.filled img{max-width:100%;max-height:140px;display:block;margin:0 auto;border-radius:1px;}
+input[type="file"]{display:none;}
+/* Level dots */
+.lvrow{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;}
+.lv{padding:3px 9px;border:1px solid var(--fold);font-size:0.65rem;letter-spacing:1px;color:var(--ink-light);border-radius:1px;}
+.lv.done{background:var(--stamp3);color:#fff;border-color:var(--stamp3);}
+.lv.current{background:var(--stamp);color:#fff;border-color:var(--stamp);animation:bl 0.9s infinite;}
+/* Countdown */
+#countdownScreen{text-align:center;padding:60px 0;}
+.cnum{font-family:'Bebas Neue',sans-serif;font-size:11rem;line-height:1;color:var(--ink);}
+/* Game layout */
+.gwrap{display:grid;grid-template-columns:1fr 260px;gap:18px;align-items:start;}
+@media(max-width:700px){.gwrap{grid-template-columns:1fr;}}
+@media(max-width:480px){.gwrap{gap:10px;}}
+.pcrd{background:var(--cream);border:1px solid var(--fold);border-radius:2px;padding:18px;box-shadow:3px 3px 0 var(--fold);overflow:hidden;}
+@media(max-width:480px){.pcrd{padding:10px;}}
+.ptop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;}
+.ptop-title{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:2px;}
+.ltag{font-size:0.62rem;letter-spacing:3px;text-transform:uppercase;color:var(--stamp);font-weight:500;}
+#puzzleGrid{display:grid;gap:2px;background:var(--ink);border:2px solid var(--ink);border-radius:1px;overflow:hidden;margin:0 auto;width:fit-content;box-shadow:4px 4px 0 var(--ink-light);max-width:100%;}
+.tile{background:var(--cream);cursor:pointer;position:relative;overflow:hidden;user-select:none;transition:filter 0.08s;}
+.tile:hover:not(.empty){filter:brightness(1.07);}
+.tile:active:not(.empty){filter:brightness(0.94);}
+.tile.empty{background:var(--ink)!important;cursor:default;}
+/* Sidebar cards */
+.scards{display:flex;flex-direction:column;gap:10px;}
+@media(max-width:700px){.scards{display:grid;grid-template-columns:1fr 1fr;gap:8px;}}
+@media(max-width:700px){.scards .sc:first-child{grid-column:1/-1;}.scards .sc:last-child{grid-column:1/-1;}}
+.sc{background:var(--cream);border:1px solid var(--fold);border-radius:2px;padding:13px;box-shadow:2px 2px 0 var(--fold);}
+.slabel{font-size:0.56rem;letter-spacing:4px;text-transform:uppercase;color:var(--ink-light);margin-bottom:6px;}
+.sbig{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:2px;line-height:1;}
+/* Race bars */
+.rrow{display:flex;flex-direction:column;gap:8px;}
+.rplayer{font-size:0.72rem;}
+.rname{font-weight:500;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rname.finished{color:var(--stamp3);}
+.rbg{height:5px;background:var(--fold);overflow:hidden;}
+.rfill{height:100%;transition:width 0.4s ease;background:var(--stamp2);}
+.rfill.me{background:var(--stamp);}
+.rlv{font-size:0.6rem;color:var(--ink-light);margin-top:1px;}
+/* Win screen */
+.wcrd{text-align:center;padding:36px 24px;max-width:480px;margin:0 auto;}
+.wstamp{font-family:'Bebas Neue',sans-serif;font-size:4rem;line-height:1;display:inline-block;border:5px solid currentColor;padding:6px 18px;border-radius:3px;transform:rotate(-4deg);margin-bottom:18px;letter-spacing:4px;}
+.wstamp.won{color:var(--stamp3);}
+.wstamp.lost{color:var(--stamp);}
+.wtitle{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:3px;margin-bottom:4px;}
+.wsub{font-size:0.75rem;color:var(--ink-light);margin-bottom:20px;}
+.wstats{display:flex;gap:12px;justify-content:center;margin-bottom:20px;flex-wrap:wrap;}
+.wstat{background:var(--paper);border:1px solid var(--fold);padding:10px 16px;text-align:center;flex:1;min-width:80px;}
+.wstn{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:2px;}
+.wstl{font-size:0.56rem;letter-spacing:3px;text-transform:uppercase;color:var(--ink-light);}
+/* Leaderboard */
+.lboard{width:100%;border-collapse:collapse;margin-bottom:18px;font-size:0.78rem;}
+.lboard th{font-size:0.56rem;letter-spacing:3px;text-transform:uppercase;color:var(--ink-light);padding:6px 8px;border-bottom:1px solid var(--fold);text-align:left;}
+.lboard td{padding:8px 8px;border-bottom:1px solid var(--fold);}
+.lboard tr.me td{background:rgba(200,57,43,0.07);}
+.lboard .rank{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;width:28px;}
+/* Toast */
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(12px);background:var(--ink);color:var(--paper);padding:9px 20px;font-size:0.75rem;letter-spacing:1px;border-radius:1px;opacity:0;pointer-events:none;transition:all 0.22s;z-index:999;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* Spinner */
+.spwrap{text-align:center;padding:18px 0;}
+.sp{width:26px;height:26px;border:2px solid var(--fold);border-top-color:var(--ink);border-radius:50%;animation:spin 0.7s linear infinite;margin:0 auto 10px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sptxt{font-size:0.7rem;letter-spacing:2px;color:var(--ink-light);}
+/* Error box */
+.err-box{background:#fff0ee;border:1px solid #f5c6c0;border-radius:2px;padding:12px 14px;font-size:0.72rem;color:#8b1a10;line-height:1.7;margin-bottom:12px;display:none;}
+/* Disconnect banner */
+.dcb{background:var(--stamp);color:#fff;text-align:center;padding:10px;font-size:0.75rem;letter-spacing:2px;margin-bottom:14px;border-radius:1px;display:none;}
+/* Player count picker */
+.pcount-row{display:flex;gap:8px;margin-bottom:16px;}
+.pcount-btn{flex:1;padding:8px;font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:1px;cursor:pointer;border:2px solid var(--fold);background:var(--paper);color:var(--ink-light);border-radius:1px;transition:all 0.1s;}
+.pcount-btn.sel{border-color:var(--ink);color:var(--ink);background:var(--cream);box-shadow:2px 2px 0 var(--ink);}
+
+/* itch.io build — ads removed */
+
+
+/* ═══ DAILY CHALLENGE ═══ */
+.daily-card {
+  background: var(--ink);
+  color: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  padding: 22px;
+  margin-bottom: 14px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+  box-shadow: 4px 4px 0 var(--stamp);
+}
+.daily-card:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--stamp); }
+.daily-card::before {
+  content: 'DAILY';
+  position: absolute; top: 10px; right: 14px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.65rem; letter-spacing: 4px;
+  color: var(--stamp); opacity: 0.7;
+}
+.daily-date {
+  font-size: 0.6rem; letter-spacing: 4px; text-transform: uppercase;
+  color: rgba(245,240,232,0.45); margin-bottom: 6px;
+}
+.daily-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.6rem; letter-spacing: 3px; line-height: 1;
+  margin-bottom: 4px;
+}
+.daily-sub { font-size: 0.65rem; color: rgba(245,240,232,0.5); }
+.daily-streak {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 12px; padding: 4px 10px;
+  border: 1px solid rgba(245,240,232,0.15);
+  font-size: 0.6rem; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--stamp);
+}
+/* Mode selector inside daily */
+.mode-tabs {
+  display: flex; gap: 0; margin-bottom: 16px;
+  border: 1px solid var(--fold); border-radius: 1px; overflow: hidden;
+}
+.mode-tab {
+  flex: 1; padding: 9px 8px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.85rem; letter-spacing: 2px;
+  cursor: pointer; border: none;
+  background: var(--paper); color: var(--ink-light);
+  transition: all 0.15s; text-align: center;
+}
+.mode-tab.active { background: var(--ink); color: var(--paper); }
+/* Daily game screen badge */
+.daily-badge {
+  display: inline-block;
+  background: var(--stamp); color: #fff;
+  font-size: 0.58rem; letter-spacing: 3px; text-transform: uppercase;
+  padding: 3px 10px; margin-bottom: 10px;
+  font-family: 'DM Mono', monospace;
+}
+/* Wordle share card */
+.share-card {
+  background: var(--ink); color: var(--paper);
+  border-radius: 2px; padding: 18px 20px;
+  margin-bottom: 16px; text-align: center;
+}
+.share-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem; letter-spacing: 3px; margin-bottom: 4px;
+}
+.share-date { font-size: 0.6rem; letter-spacing: 2px; color: rgba(245,240,232,0.4); margin-bottom: 12px; }
+.share-grid {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 3px; margin-bottom: 12px;
+}
+.share-emoji { font-size: 1.3rem; line-height: 1; }
+.share-stats {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem; letter-spacing: 2px;
+  color: var(--stamp);
+}
+/* Daily leaderboard */
+.dlboard { width: 100%; border-collapse: collapse; font-size: 0.72rem; margin-bottom: 14px; }
+.dlboard th { font-size: 0.54rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink-light); padding: 5px 6px; border-bottom: 1px solid var(--fold); text-align: left; }
+.dlboard td { padding: 7px 6px; border-bottom: 1px solid var(--fold); }
+.dlboard tr.me td { background: rgba(200,57,43,0.07); font-weight: 500; }
+.dlboard .drank { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; width: 24px; }
+.crown { color: #f5a623; }
+/* Already played today */
+.played-today {
+  background: rgba(26,122,74,0.08);
+  border: 1px solid rgba(26,122,74,0.3);
+  border-radius: 2px; padding: 12px 14px;
+  font-size: 0.7rem; line-height: 1.8;
+  margin-bottom: 12px; display: none;
+}
+
+</style>
+</head>
+<body>
+
+<!-- Rotate prompt — shown on small landscape screens -->
+<div id="rotatePrompt">
+  <div class="ricon">&#8635;</div>
+  <p>ROTATE YOUR DEVICE<br>Puzzle Race plays best in portrait mode</p>
+</div>
+
+<div id="app">
+
+<!-- ═══ LOBBY ═══ -->
+<div id="lobbyScreen" class="screen">
+  <div class="mast">
+    <h1>Puzzle Race</h1>
+    <div class="mast-sub">Multiplayer Sliding Puzzle</div>
+  </div>
+  <div id="lobbyErr" class="err-box"></div>
+
+  <!-- DAILY CHALLENGE CARD -->
+  <div class="daily-card" id="dailyCard">
+    <div class="daily-date" id="dailyDateDisp"></div>
+    <div class="daily-title">Daily Challenge</div>
+    <div class="daily-sub">Same puzzle for everyone today. Beat the global leaderboard.</div>
+    <div class="daily-streak" id="dailyStreakDisp" style="display:none;">🔥 <span id="streakNum">0</span> day streak</div>
+  </div>
+
+  <!-- DAILY CHALLENGE SCREEN (shown when card clicked) -->
+  <div id="dailyPanel" style="display:none;">
+    <div class="played-today" id="playedTodayMsg"></div>
+    <div class="clabel" style="margin-bottom:8px;">Choose Mode</div>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabSolo" onclick="setDailyMode('solo')">Solo vs Leaderboard</button>
+      <button class="mode-tab" id="tabMulti" onclick="setDailyMode('multi')">Race a Random Player</button>
+    </div>
+    <!-- Difficulty — only shown in solo mode -->
+    <div id="dailyDiffWrap" style="margin-top:4px;">
+      <div class="clabel" style="margin-bottom:8px;">Difficulty</div>
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabDailyEasy" onclick="setDailyDifficulty('easy')">Easy (numbers shown)</button>
+        <button class="mode-tab" id="tabDailyHard" onclick="setDailyDifficulty('hard')">Hard (no numbers)</button>
+      </div>
+      <div style="font-size:0.6rem;color:var(--ink-light);margin-bottom:12px;margin-top:4px;">Easy and Hard have separate leaderboards</div>
+    </div>
+    <input type="text" id="dailyName" placeholder="Your name..." maxlength="16" style="margin-bottom:12px;"/>
+    <button class="btn btn-red" id="dailyPlayBtn">Play Today's Puzzle</button>
+    <div style="margin-bottom:8px;"></div>
+    <button class="btn" id="dailyLboardBtn">View Leaderboard</button>
+    <button class="btn" onclick="closeDailyPanel()" style="margin-top:4px;">Back</button>
+
+    <!-- Daily Leaderboard (inline) -->
+    <div id="dailyLboardWrap" style="display:none;margin-top:16px;">
+      <div class="clabel">Today's Top 10</div>
+      <table class="dlboard" id="dailyLboard"></table>
+      <button class="btn" onclick="g('dailyLboardWrap').style.display='none'" style="margin-top:4px;">Hide</button>
+    </div>
+  </div>
+
+  <div class="lgrid">
+    <div class="card">
+      <div class="clabel">Host a Game</div>
+      <input type="text" id="hostName" placeholder="Your name..." maxlength="16"/>
+      <div class="clabel" style="margin-bottom:8px;">Max Players</div>
+      <div class="pcount-row" id="maxPlayersRow">
+        <button class="pcount-btn" data-n="2">2</button>
+        <button class="pcount-btn sel" data-n="3">3</button>
+        <button class="pcount-btn" data-n="4">4</button>
+        <button class="pcount-btn" data-n="5">5</button>
+        <button class="pcount-btn" data-n="6">6</button>
+      </div>
+      <div class="clabel" style="margin-bottom:8px;">Difficulty</div>
+      <div class="mode-tabs" id="hostDiffRow">
+        <button class="mode-tab active" id="hostTabEasy" onclick="setHostDifficulty('easy')">Easy</button>
+        <button class="mode-tab" id="hostTabHard" onclick="setHostDifficulty('hard')">Hard</button>
+      </div>
+      <div style="font-size:0.6rem;color:var(--ink-light);margin-bottom:12px;margin-top:4px;">Easy = numbers on tiles &nbsp;|&nbsp; Hard = no numbers</div>
+      <button class="btn btn-red" id="hostBtn">Create Room</button>
+    </div>
+    <div class="card">
+      <div class="clabel">Join a Game</div>
+      <input type="text" id="joinName" placeholder="Your name..." maxlength="16"/>
+      <input type="text" id="joinCode" placeholder="Room code..." maxlength="6" style="letter-spacing:6px;font-size:1.2rem;text-transform:uppercase;"/>
+      <button class="btn btn-blue" id="joinBtn">Join Room</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LOBBY WAITING (host + guests see this) ═══ -->
+<div id="waitingScreen" class="screen hidden">
+  <div class="mast"><h1>Puzzle Race</h1></div>
+  <div class="card" style="max-width:520px;margin:0 auto;">
+    <div class="clabel">Room Code</div>
+    <span class="code-big" id="roomCodeDisp">------</span>
+    <div class="link-box" id="linkBox">
+      <span class="ch">tap to copy</span>
+      <span id="linkText">...</span>
+    </div>
+    <div class="clabel">Players <span id="playerCountDisp" style="color:var(--ink);">0</span> / <span id="maxCountDisp">?</span></div>
+    <div class="player-list" id="playerList"></div>
+    <div style="border-top:1px solid var(--fold);padding-top:16px;margin-top:4px;">
+      <div class="clabel">Puzzle Image (Optional)</div>
+      <div class="uzone" id="lobbyUzone"><div style="font-size:1.4rem;margin-bottom:4px;">&#128444;</div><div style="font-size:0.72rem;color:var(--ink-light);">Click to upload</div></div>
+      <input type="file" id="lobbyFile" accept="image/*"/>
+      <div id="imgPreviewWrap" style="display:none;margin-bottom:12px;"><div class="uzone filled"><img id="imgPreviewThumb" src="" alt=""/></div></div>
+    </div>
+    <div id="hostControls" class="hidden">
+      <button class="btn btn-green" id="startBtn" disabled>Start Game</button>
+      <div style="font-size:0.67rem;color:var(--ink-light);text-align:center;">Need at least 2 players to start</div>
+    </div>
+    <div id="guestWaitMsg" style="text-align:center;font-size:0.72rem;color:var(--ink-light);padding:8px 0;">Waiting for host to start...</div>
+    <button class="btn" id="leaveBtn" style="margin-top:10px;">Leave Room</button>
+  </div>
+</div>
+
+<!-- ═══ COUNTDOWN ═══ -->
+<div id="countdownScreen" class="screen hidden">
+  <div class="cnum" id="cnum">3</div>
+  <div style="text-align:center;font-size:0.68rem;letter-spacing:6px;text-transform:uppercase;color:var(--ink-light);margin-top:10px;">Get ready</div>
+</div>
+
+<!-- ═══ GAME ═══ -->
+<div id="gameScreen" class="screen hidden">
+  <div class="dcb" id="dcBanner">A player disconnected</div>
+  <div id="dailyGameBadge" class="daily-badge" style="display:none;">Daily Challenge</div>
+  <div class="gwrap">
+    <div class="pcrd">
+      <div class="ptop">
+        <div class="ptop-title">Your Puzzle</div>
+        <div class="ltag" id="levelTag">Level 1 - 3x3</div>
+      </div>
+      <div id="puzzleGrid"></div>
+      <div style="font-size:0.65rem;color:var(--ink-light);text-align:center;margin-top:10px;">Tap tiles adjacent to the blank</div>
+    </div>
+    <div class="scards">
+      <div class="sc">
+        <div class="slabel">Race</div>
+        <div class="rrow" id="raceRows"></div>
+      </div>
+      <div class="sc"><div class="slabel">Moves</div><div class="sbig" id="movesDisp">0</div></div>
+      <div class="sc"><div class="slabel">Time</div><div class="sbig" id="timerDisp">0:00</div></div>
+      <div class="sc"><div class="slabel">Levels</div><div class="lvrow" id="gameLvRow"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ WIN / LEADERBOARD ═══ -->
+<div id="winScreen" class="screen hidden">
+  <div class="mast"><h1>Puzzle Race</h1></div>
+  <div class="card wcrd">
+    <div class="wstamp" id="wStamp">WIN</div>
+    <div class="wtitle" id="wTitle">Finished!</div>
+    <div class="wsub" id="wSub"></div>
+    <div class="wstats">
+      <div class="wstat"><div class="wstn" id="wMoves">0</div><div class="wstl">Moves</div></div>
+      <div class="wstat"><div class="wstn" id="wTime">0:00</div><div class="wstl">Time</div></div>
+      <div class="wstat"><div class="wstn" id="wRank">-</div><div class="wstl">Rank</div></div>
+    </div>
+    <div class="clabel">Leaderboard</div>
+    <table class="lboard" id="leaderboard"></table>
+    <!-- Daily share card (shown for daily challenge only) -->
+    <div id="dailyShareWrap" style="display:none;">
+      <div class="share-card" id="shareCard">
+        <div class="share-title">PUZZLE RACE</div>
+        <div class="share-date" id="shareDate"></div>
+        <div class="share-grid" id="shareGrid"></div>
+        <div class="share-stats" id="shareStats"></div>
+      </div>
+      <button class="btn btn-red" id="shareBtn" style="margin-bottom:8px;">Share Result</button>
+      <div id="shareConfirm" style="display:none;font-size:0.65rem;color:var(--stamp3);text-align:center;margin-bottom:8px;letter-spacing:1px;">Copied to clipboard!</div>
+    </div>
+    <button class="btn btn-red" id="playAgainBtn" style="display:none;">Play Again</button>
+    <button class="btn" id="newRoomBtn">New Room</button>
+  </div>
+</div>
+
+</div><!-- #app -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// FIREBASE CONFIG  (builders-workshop project)
+// ═══════════════════════════════════════════════
+var FB_URL = 'https://builders-workshop-default-rtdb.firebaseio.com';
+var DB_PATH = 'puzzle_race2'; // separate from Builder's Workshop data
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+var LEVELS = [3, 4, 5, 6, 7];
+var db = null;
+var myId = null;       // unique ID for this player session
+var myName = '';
+var myRole = null;     // 'host' | 'guest'
+var roomCode = '';
+var maxPlayers = 3;
+var roomRef = null;    // Firebase ref for current room
+var gameStarted = false; // guard against double-firing game start
+var meRef = null;      // Firebase ref for my player entry
+var roomListener = null;
+var playersListener = null;
+
+// Game state
+var imgData = null;
+var imgIsUpload = false;  // true when imgData came from user upload (no overlays ever)
+var curLv = 0, tiles = [], moves = 0;
+var timerIv = null, startTime = 0;
+var pSize = 0, TILE = 96;
+var sharedSeed = 0;
+var myFinished = false;
+var finishOrder = [];  // [{id, name, moves, time, level}] as they finish
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function g(id) { return document.getElementById(id); }
+
+function toast(msg, dur) {
+  dur = dur || 2600;
+  var t = g('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(function() { t.classList.remove('show'); }, dur);
+}
+
+function show(id) {
+  ['lobbyScreen','waitingScreen','countdownScreen','gameScreen','winScreen']
+    .forEach(function(s) { g(s).classList.add('hidden'); });
+  g(id).classList.remove('hidden');
+}
+
+function fmt(ms) {
+  var s = Math.floor(ms / 1000), m = Math.floor(s / 60);
+  return m + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+}
+
+function genId() {
+  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+}
+
+function genCode() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var code = '';
+  for (var i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function showErr(msg) {
+  var el = g('lobbyErr');
+  el.innerHTML = msg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(function() { el.style.display = 'none'; }, 10000);
+}
+
+// ═══════════════════════════════════════════════
+// FIREBASE INIT
+// ═══════════════════════════════════════════════
+function initDB() {
+  if (db) return db;
+  if (!firebase.apps.length) {
+    firebase.initializeApp({ databaseURL: FB_URL });
+  }
+  db = firebase.database();
+  return db;
+}
+
+// ═══════════════════════════════════════════════
+// LOBBY LOAD
+// ═══════════════════════════════════════════════
+function loadLibs(cb) {
+  // If Firebase is already loaded, call cb immediately — don't re-inject scripts
+  if (window.firebase && firebase.database) { cb(); return; }
+
+  var loaded = 0;
+  var libs = [
+    'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
+    'https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js'
+  ];
+  function onOne() { loaded++; if (loaded === libs.length) cb(); }
+  libs.forEach(function(url) {
+    // Don't double-inject if script tag already exists
+    if (document.querySelector('script[src="' + url + '"]')) { onOne(); return; }
+    var s = document.createElement('script');
+    s.src = url;
+    s.onload = onOne;
+    s.onerror = function() { showErr('Failed to load Firebase. Check your internet.'); };
+    document.head.appendChild(s);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// HOST GAME
+// ═══════════════════════════════════════════════
+function hostGame() {
+  myName = g('hostName').value.trim() || 'Host';
+  myId   = genId();
+  myRole = 'host';
+  roomCode = genCode();
+
+  initDB();
+  roomRef  = db.ref(DB_PATH + '/' + roomCode);
+  meRef    = roomRef.child('players/' + myId);
+
+  // Write room
+  roomRef.set({
+    host: myId,
+    hostName: myName,
+    maxPlayers: maxPlayers,
+    status: 'waiting',
+    created: Date.now(),
+    seed: 0,
+    imgData: '',
+    difficulty: hostDifficulty
+  });
+  roomRef.onDisconnect().remove();
+
+  // Write myself as first player
+  meRef.set({ name: myName, ready: false, level: 0, ts: Date.now() });
+  meRef.onDisconnect().remove();
+
+  enterWaiting();
+}
+
+// ═══════════════════════════════════════════════
+// JOIN GAME
+// ═══════════════════════════════════════════════
+function joinGame(code) {
+  code = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (!code) { showErr('Enter a valid room code.'); return; }
+
+  myName = (g('joinName').value.trim()) || 'Player';
+  myId   = genId();
+  myRole = 'guest';
+  roomCode = code;
+
+  initDB();
+  roomRef = db.ref(DB_PATH + '/' + code);
+
+  // Check room exists and has space
+  roomRef.once('value', function(snap) {
+    var room = snap.val();
+    if (!room) { showErr('Room "' + code + '" not found. Make sure the host has created it.'); return; }
+    if (room.status !== 'waiting') { showErr('This game has already started.'); return; }
+
+    // Count existing players
+    var players = room.players ? Object.keys(room.players).length : 0;
+    if (players >= room.maxPlayers) { showErr('Room is full (' + room.maxPlayers + '/' + room.maxPlayers + ').'); return; }
+
+    maxPlayers = room.maxPlayers;
+    meRef = roomRef.child('players/' + myId);
+    meRef.set({ name: myName, ready: false, level: 0, ts: Date.now() });
+    meRef.onDisconnect().remove();
+
+    // If host uploaded an image before we joined, grab it
+    if (room.imgData) { imgData = room.imgData; showImgPreview(imgData); }
+    // Apply host's difficulty setting
+    if (room.difficulty) { hostDifficulty = room.difficulty; }
+
+    enterWaiting();
+  }, function(err) {
+    showErr('Firebase error: ' + err.message);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// WAITING ROOM
+// ═══════════════════════════════════════════════
+function enterWaiting() {
+  show('waitingScreen');
+
+  g('roomCodeDisp').textContent = roomCode;
+  g('maxCountDisp').textContent = maxPlayers;
+
+  var link = location.origin + location.pathname + '?room=' + roomCode;
+  g('linkText').textContent = link;
+  g('linkBox').onclick = function() {
+    var txt = link;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(txt).then(function() { toast('Link copied!'); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      toast('Link copied!');
+    }
+  };
+
+  if (myRole === 'host') {
+    g('hostControls').classList.remove('hidden');
+    g('guestWaitMsg').classList.add('hidden');
+  } else {
+    g('hostControls').classList.add('hidden');
+    g('guestWaitMsg').classList.remove('hidden');
+  }
+
+  // Listen for room changes (status, image, seed)
+  roomListener = roomRef.on('value', function(snap) {
+    var room = snap.val();
+    if (!room) { leaveRoom(); return; } // room deleted (host left)
+
+    // Update image if host pushed one
+    if (room.imgData && room.imgData !== imgData) {
+      imgData = room.imgData;
+      imgIsUpload = true;
+      showImgPreview(imgData);
+      if (myRole !== 'host') toast('Host set a puzzle image!');
+    }
+
+    // Host started game — only trigger once, guard against double-fire
+    if (room.status === 'started' && !gameStarted) {
+      gameStarted = true;
+      sharedSeed = room.seed;
+      // Read host difficulty from room
+      if (room.difficulty) { hostDifficulty = room.difficulty; }
+      runCountdown();
+    }
+  });
+
+  // Listen for players joining/leaving
+  playersListener = roomRef.child('players').on('value', function(snap) {
+    var players = snap.val() || {};
+    renderPlayerList(players);
+
+    if (myRole === 'host') {
+      var count = Object.keys(players).length;
+      g('startBtn').disabled = count < 2;
+      g('startBtn').textContent = count >= 2
+        ? 'Start Game (' + count + ' players)'
+        : 'Start Game (need 2+)';
+    }
+  });
+}
+
+function renderPlayerList(players) {
+  var keys = Object.keys(players).sort(function(a, b) {
+    return (players[a].ts || 0) - (players[b].ts || 0);
+  });
+  var count = keys.length;
+  g('playerCountDisp').textContent = count;
+
+  var list = g('playerList');
+  list.innerHTML = '';
+
+  keys.forEach(function(id, i) {
+    var p = players[id];
+    var chip = document.createElement('div');
+    chip.className = 'pchip' + (id === myId ? ' me' : '') + (p.ready ? ' rdy' : '');
+    chip.innerHTML = '<span class="pip ' + (p.ready ? 'on' : 'wait') + '"></span>'
+      + '<span class="pchip-name">' + esc(p.name) + '</span>'
+      + '<span class="pchip-tag">'
+      + (i === 0 ? 'host' : 'player ' + (i + 1))
+      + (id === myId ? ' - you' : '')
+      + '</span>';
+    list.appendChild(chip);
+  });
+
+  // Empty slots
+  for (var s = count; s < maxPlayers; s++) {
+    var slot = document.createElement('div');
+    slot.className = 'pslot';
+    slot.textContent = 'Waiting for player ' + (s + 1) + '...';
+    list.appendChild(slot);
+  }
+}
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, function(c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+// ═══════════════════════════════════════════════
+// IMAGE UPLOAD
+// ═══════════════════════════════════════════════
+function handleFileInput(input) {
+  var f = input.files[0]; if (!f) return;
+  var r = new FileReader();
+  r.onload = function(e) {
+    resizeImg(e.target.result, 480, function(d) {
+      imgData = d;
+      imgIsUpload = true;
+      showImgPreview(d);
+      // Push to Firebase so all players get it
+      roomRef.update({ imgData: d });
+      toast('Image shared with all players!');
+    });
+  };
+  r.readAsDataURL(f);
+}
+
+function resizeImg(src, max, cb) {
+  var img = new Image();
+  img.onload = function() {
+    var sw = img.width, sh = img.height;
+    var side = Math.min(sw, sh);
+    var sx = Math.floor((sw - side) / 2);
+    var sy = Math.floor((sh - side) / 2);
+    var out = Math.min(side, max);
+    var c = document.createElement('canvas');
+    c.width = out; c.height = out;
+    c.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, out, out);
+    cb(c.toDataURL('image/jpeg', 0.82));
+  };
+  img.src = src;
+}
+
+function showImgPreview(d) {
+  g('imgPreviewThumb').src = d;
+  g('imgPreviewWrap').style.display = '';
+}
+
+// ═══════════════════════════════════════════════
+// START GAME (host only)
+// ═══════════════════════════════════════════════
+function startGame() {
+  var seed = (Math.random() * 2147483647) | 0;
+  // Push start signal to Firebase -- all clients see this and start simultaneously
+  roomRef.update({ status: 'started', seed: seed });
+}
+
+// ═══════════════════════════════════════════════
+// COUNTDOWN
+// ═══════════════════════════════════════════════
+function runCountdown() {
+  // Detach ALL waiting room listeners before game starts
+  if (roomListener)    { roomRef.off('value', roomListener); roomListener = null; }
+  if (playersListener) { roomRef.child('players').off('value', playersListener); playersListener = null; }
+
+  show('countdownScreen');
+  var el = g('cnum'); var n = 3;
+  var iv = setInterval(function() {
+    el.textContent = n;
+    el.style.transform = 'scale(1.12)';
+    setTimeout(function() { el.style.transform = 'scale(1)'; }, 130);
+    n--;
+    if (n < 0) {
+      clearInterval(iv);
+      el.textContent = 'GO!';
+      setTimeout(beginGame, 480);
+    }
+  }, 800);
+}
+
+// ═══════════════════════════════════════════════
+// GAME
+// ═══════════════════════════════════════════════
+function beginGame() {
+  curLv = 0; moves = 0; myFinished = false; finishOrder = [];
+  startTime = Date.now();
+  show('gameScreen');
+  g('dcBanner').style.display = 'none';
+
+  // If no image was uploaded, generate a seeded gradient for this room
+  // All players get same gradient because sharedSeed is the same for everyone
+  if (!imgData || !imgIsUpload) {
+    imgData = generateDailyGradient(sharedSeed, 480);
+    imgIsUpload = false; // gradient, not upload — allows number overlay
+  }
+
+  // Reset my progress in Firebase
+  meRef.update({ level: 0, moves: 0, finished: false, finishTime: 0, finishRank: 0 });
+
+  // Listen for all players' progress
+  roomRef.child('players').on('value', function(snap) {
+    updateRaceBars(snap.val() || {});
+  });
+
+  // Listen for game over signal (first player to finish triggers this)
+  roomRef.child('gameOver').on('value', function(snap) {
+    if (!snap.val()) return; // not triggered yet
+    if (myFinished) return;  // already handled by levelDone
+    // Someone finished — stop our game and show results
+    clearInterval(timerIv);
+    myFinished = false; // we didn't finish
+    var elapsed = Date.now() - startTime;
+    // Push final move count so leaderboard is accurate
+    if (meRef) meRef.update({ moves: moves, level: curLv });
+    setTimeout(function() { showResults(elapsed); }, 600);
+  });
+
+  startTimer();
+  buildPuzzle(sharedSeed);
+}
+
+function startTimer() {
+  clearInterval(timerIv);
+  timerIv = setInterval(function() {
+    g('timerDisp').textContent = fmt(Date.now() - startTime);
+  }, 500);
+}
+
+// Seeded PRNG
+function mkRng(a) {
+  return function() {
+    a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function buildPuzzle(seed) {
+  pSize = LEVELS[curLv];
+  g('levelTag').textContent = 'Level ' + (curLv + 1) + ' - ' + pSize + 'x' + pSize;
+  // On mobile use nearly full screen width; on desktop cap at 480px
+  var padding = window.innerWidth < 500 ? 24 : 52;
+  var mw = Math.min(window.innerWidth - padding, 480);
+  // Min tile 40px so 7x7 fits on small phones (7*40=280px)
+  TILE = Math.max(Math.floor(mw / pSize), 40);
+
+  var grid = g('puzzleGrid');
+  grid.style.gridTemplateColumns = 'repeat(' + pSize + ',' + TILE + 'px)';
+  grid.style.gridTemplateRows    = 'repeat(' + pSize + ',' + TILE + 'px)';
+  grid.innerHTML = '';
+
+  var tot = pSize * pSize;
+  tiles = [];
+  for (var i = 0; i < tot; i++) tiles.push(i);
+  shuffleTiles(seed + curLv * 999983);
+  renderTiles();
+  updateLvDots();
+}
+
+function shuffleTiles(seed) {
+  var rng = mkRng(seed | 0);
+  var tot = pSize * pSize;
+  var e = tiles.indexOf(tot - 1);
+  for (var i = 0; i < tot * 60; i++) {
+    var er = Math.floor(e / pSize), ec = e % pSize, nb = [];
+    if (er > 0)       nb.push(e - pSize);
+    if (er < pSize-1) nb.push(e + pSize);
+    if (ec > 0)       nb.push(e - 1);
+    if (ec < pSize-1) nb.push(e + 1);
+    var sw = nb[Math.floor(rng() * nb.length)];
+    var tmp = tiles[e]; tiles[e] = tiles[sw]; tiles[sw] = tmp;
+    e = sw;
+  }
+}
+
+function renderTiles() {
+  var grid = g('puzzleGrid'); grid.innerHTML = '';
+  var tot = pSize * pSize;
+  for (var i = 0; i < tot; i++) {
+    var v = tiles[i];
+    var d = document.createElement('div');
+    d.className = 'tile';
+    d.style.width = TILE + 'px';
+    d.style.height = TILE + 'px';
+    if (v === tot - 1) {
+      d.classList.add('empty');
+    } else if (imgData) {
+      var sr = Math.floor(v / pSize), sc = v % pSize;
+      var gpx = pSize * TILE;
+      d.style.backgroundImage    = 'url(' + imgData + ')';
+      d.style.backgroundSize     = gpx + 'px ' + gpx + 'px';
+      d.style.backgroundPosition = '-' + (sc * TILE) + 'px -' + (sr * TILE) + 'px';
+      d.style.backgroundRepeat   = 'no-repeat';
+      d.style.position           = 'relative';
+      // Overlay rules:
+      // - Uploaded image (imgIsUpload): NEVER show numbers
+      // - Daily easy mode: show numbers on gradient
+      // - Daily hard mode: no numbers on gradient
+      // - Multiplayer no-image (gradient auto-generated): use hostDifficulty
+      var showNumbers = false;
+      if (!imgIsUpload) {
+        if (isDailyMode) {
+          showNumbers = (dailyDifficulty === 'easy');
+        } else {
+          showNumbers = (hostDifficulty === 'easy');
+        }
+      }
+      if (showNumbers) {
+        var numSpan = document.createElement('span');
+        numSpan.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;'
+          + 'font-family:Bebas Neue,sans-serif;font-size:' + Math.max(12, TILE * 0.32) + 'px;'
+          + 'color:#fff;text-shadow:0 1px 4px rgba(0,0,0,0.7),0 0 8px rgba(0,0,0,0.5);'
+          + 'pointer-events:none;';
+        numSpan.textContent = v + 1;
+        d.appendChild(numSpan);
+      }
+    } else {
+      var hue = Math.round((v / (tot - 1)) * 300);
+      d.style.background = 'hsl(' + hue + ',40%,52%)';
+      d.innerHTML = '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Bebas Neue,sans-serif;font-size:' + Math.max(12, TILE * .3) + 'px;color:#fff;opacity:.85;">' + (v + 1) + '</span>';
+    }
+    (function(idx) {
+      d.addEventListener('click', function() { clickTile(idx); });
+      d.addEventListener('touchstart', function(e) { e.preventDefault(); clickTile(idx); }, { passive: false });
+    })(i);
+    grid.appendChild(d);
+  }
+}
+
+function clickTile(idx) {
+  var tot = pSize * pSize;
+  var ei = tiles.indexOf(tot - 1);
+  var er = Math.floor(ei / pSize), ec = ei % pSize;
+  var tr = Math.floor(idx / pSize), tc = idx % pSize;
+  if (!((er === tr && Math.abs(ec - tc) === 1) || (ec === tc && Math.abs(er - tr) === 1))) return;
+  var tmp = tiles[ei]; tiles[ei] = tiles[idx]; tiles[idx] = tmp;
+  moves++;
+  g('movesDisp').textContent = moves;
+  renderTiles();
+  // Push move count live so others see it (throttled — every 5 moves)
+  if (meRef && moves % 5 === 0) { meRef.update({ moves: moves }); }
+  if (isSolved()) setTimeout(levelDone, 160);
+}
+
+function isSolved() {
+  for (var i = 0; i < tiles.length; i++) if (tiles[i] !== i) return false;
+  return true;
+}
+
+function levelDone() {
+  // Route to daily handler if in daily mode
+  if (isDailyMode) { dailyLevelDone(); return; }
+  toast('Level ' + (curLv + 1) + ' done!');
+  curLv++;
+  // Push progress to Firebase
+  meRef.update({ level: curLv, moves: moves });
+
+  if (curLv >= LEVELS.length) {
+    // Finished all levels — mark self done and signal game over for everyone
+    myFinished = true;
+    clearInterval(timerIv);
+    var elapsed = Date.now() - startTime;
+    meRef.update({ finished: true, finishTime: elapsed, moves: moves });
+    // Push gameOver to room — all other clients will stop and show results
+    if (roomRef) {
+      roomRef.update({ gameOver: true, winnerId: myId, winnerName: myName });
+    }
+    setTimeout(function() { showResults(elapsed); }, 800);
+  } else {
+    updateLvDots();
+    setTimeout(function() { buildPuzzle(sharedSeed); }, 300);
+  }
+}
+
+function updateLvDots() {
+  var c = g('gameLvRow'); c.innerHTML = '';
+  LEVELS.forEach(function(n, i) {
+    var d = document.createElement('div');
+    d.className = 'lv' + (i < curLv ? ' done' : i === curLv ? ' current' : '');
+    d.textContent = n + 'x' + n;
+    c.appendChild(d);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// RACE BARS  (live updates from Firebase)
+// ═══════════════════════════════════════════════
+function updateRaceBars(players) {
+  var raceRows = g('raceRows');
+  var keys = Object.keys(players).sort(function(a, b) {
+    return (players[a].ts || 0) - (players[b].ts || 0);
+  });
+  raceRows.innerHTML = '';
+  keys.forEach(function(id) {
+    var p = players[id];
+    var pct = Math.round(((p.level || 0) / LEVELS.length) * 100);
+    var div = document.createElement('div');
+    div.className = 'rplayer';
+    var nameClass = 'rname' + (p.finished ? ' finished' : '');
+    div.innerHTML = '<div class="' + nameClass + '">'
+      + esc(p.name) + (id === myId ? ' (you)' : '') + (p.finished ? ' ✓' : '') + '</div>'
+      + '<div class="rbg"><div class="rfill' + (id === myId ? ' me' : '') + '" style="width:' + pct + '%"></div></div>'
+      + '<div class="rlv">Level ' + Math.min((p.level || 0) + 1, LEVELS.length) + '/' + LEVELS.length + '</div>';
+    raceRows.appendChild(div);
+  });
+}
+
+// checkAllFinished removed — game now ends as soon as first player finishes
+// gameOver listener in beginGame handles stopping all other players
+
+// ═══════════════════════════════════════════════
+// RESULTS
+// ═══════════════════════════════════════════════
+function showResults(myElapsed) {
+  // Read final standings from Firebase once
+  roomRef.child('players').once('value', function(snap) {
+    var players = snap.val() || {};
+    var keys = Object.keys(players);
+
+    // Ranking rules:
+    // 1. Finished player = #1 (only one can finish — game stops immediately)
+    // 2. Everyone else ranked by: highest level first, then fewest moves
+    var finished = [], unfinished = [];
+    keys.forEach(function(id) {
+      var p = players[id];
+      if (p.finished) {
+        finished.push({ id: id, name: p.name, moves: p.moves || 0, time: p.finishTime || 0, level: LEVELS.length });
+      } else {
+        unfinished.push({ id: id, name: p.name, moves: p.moves || 0, time: 0, level: p.level || 0 });
+      }
+    });
+    // Only one finisher ever (game stops on first finish), sort just in case
+    finished.sort(function(a, b) { return a.time - b.time; });
+    // Unfinished: highest level first, then fewest moves as tiebreaker
+    unfinished.sort(function(a, b) {
+      if (b.level !== a.level) return b.level - a.level; // higher level = better rank
+      return a.moves - b.moves; // same level = fewer moves wins
+    });
+    var sorted = finished.concat(unfinished);
+
+    // Find my rank
+    var myRank = 1;
+    for (var i = 0; i < sorted.length; i++) {
+      if (sorted[i].id === myId) { myRank = i + 1; break; }
+    }
+    var won = myRank === 1;
+    var isStopped = !myFinished; // game was stopped by someone else finishing
+
+    g('wStamp').textContent = won ? 'WIN' : (isStopped ? 'STOPPED' : '#' + myRank);
+    g('wStamp').className   = 'wstamp ' + (won ? 'won' : 'lost');
+    g('wTitle').textContent = won ? 'You Win!' : 'Race Over!';
+    g('wSub').textContent   = won
+      ? 'First to complete all puzzles!'
+      : (isStopped
+          ? 'Game stopped — you reached level ' + curLv + '/' + LEVELS.length
+          : 'You finished rank ' + myRank + ' of ' + sorted.length);
+    g('wMoves').textContent = moves;
+    g('wTime').textContent  = myFinished ? fmt(myElapsed) : 'N/A';
+    g('wRank').textContent  = '#' + myRank;
+
+    // Leaderboard table
+    var tb = g('leaderboard');
+    tb.innerHTML = '<tr><th>#</th><th>Player</th><th>Time</th><th>Moves</th><th>Levels</th></tr>';
+    sorted.forEach(function(p, i) {
+      var tr = document.createElement('tr');
+      if (p.id === myId) tr.className = 'me';
+      // Time: show for finisher, 'stopped' for everyone else
+      var timeCell = p.time ? fmt(p.time) : '<span style="color:var(--ink-light);font-size:0.85em;">stopped</span>';
+      tr.innerHTML = '<td class="rank">' + (i + 1) + '</td>'
+        + '<td>' + esc(p.name) + (p.id === myId ? ' <b>(you)</b>' : '') + '</td>'
+        + '<td>' + timeCell + '</td>'
+        + '<td>' + p.moves + '</td>'
+        + '<td>' + p.level + '/' + LEVELS.length + '</td>';
+      tb.appendChild(tr);
+    });
+
+    // Only host can restart
+    if (myRole === 'host') g('playAgainBtn').style.display = '';
+
+    show('winScreen');
+  });
+}
+
+// ═══════════════════════════════════════════════
+// PLAY AGAIN / LEAVE
+// ═══════════════════════════════════════════════
+function playAgain() {
+  // Host resets room state, all players re-enter waiting
+  curLv = 0; moves = 0; myFinished = false; imgData = null; imgIsUpload = false; gameStarted = false;
+  isDailyMode = false; dailyDifficulty = 'easy';
+  g('imgPreviewWrap').style.display = 'none';
+  roomRef.child('players').once('value', function(snap) {
+    var updates = {};
+    Object.keys(snap.val() || {}).forEach(function(id) {
+      updates['players/' + id + '/level'] = 0;
+      updates['players/' + id + '/moves'] = 0;
+      updates['players/' + id + '/finished'] = false;
+      updates['players/' + id + '/finishTime'] = 0;
+    });
+    updates['status'] = 'waiting';
+    updates['imgData'] = '';
+    updates['seed'] = 0;
+    updates['gameOver'] = null;
+    updates['winnerId'] = null;
+    updates['winnerName'] = null;
+    roomRef.update(updates);
+  });
+  enterWaiting();
+}
+
+function leaveRoom() {
+  // Detach listeners
+  if (roomListener)   { roomRef.off('value', roomListener);            roomListener = null; }
+  if (playersListener){ roomRef.child('players').off('value', playersListener); playersListener = null; }
+  if (roomRef) { roomRef.child('gameOver').off('value'); }
+  // all listeners detached
+
+  if (meRef) { meRef.remove(); meRef = null; }
+  clearInterval(timerIv);
+
+  // If host leaves, destroy room
+  if (myRole === 'host' && roomRef) roomRef.remove();
+
+  roomRef = null; roomCode = ''; myRole = null; imgData = null; imgIsUpload = false; gameStarted = false;
+  isDailyMode = false; dailyDifficulty = 'easy';
+  show('lobbyScreen');
+}
+
+// ═══════════════════════════════════════════════
+// AUTO-JOIN FROM URL
+// ═══════════════════════════════════════════════
+function checkUrlRoom() {
+  var param = new URLSearchParams(location.search).get('room');
+  if (!param) return;
+  history.replaceState({}, '', location.pathname);
+
+  // Show modal
+  var ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(13,13,13,0.55);z-index:500;display:flex;align-items:center;justify-content:center;padding:24px;';
+  ov.innerHTML = '<div style="background:var(--cream);border:2px solid var(--ink);padding:28px;max-width:320px;width:100%;box-shadow:6px 6px 0 var(--ink);border-radius:1px;">'
+    + '<div style="font-family:Bebas Neue,sans-serif;font-size:1.5rem;letter-spacing:3px;margin-bottom:10px;">You\'re Invited!</div>'
+    + '<div style="font-size:0.72rem;color:var(--ink-light);margin-bottom:16px;">Room code: <b>' + param + '</b></div>'
+    + '<input type="text" id="modalName" placeholder="Your name..." maxlength="16" style="width:100%;background:var(--paper);border:none;border-bottom:2px solid var(--ink);padding:10px 4px;font-family:DM Mono,monospace;font-size:0.95rem;color:var(--ink);outline:none;margin-bottom:16px;"/>'
+    + '<button id="modalJoinBtn" class="btn btn-blue" style="margin:0;">Join Room</button>'
+    + '</div>';
+  document.body.appendChild(ov);
+
+  var inp = ov.querySelector('#modalName');
+  setTimeout(function() { inp.focus(); }, 60);
+
+  function doJoin() {
+    myName = inp.value.trim() || 'Player';
+    g('joinName').value = myName;
+    ov.remove();
+    joinGame(param);
+  }
+  ov.querySelector('#modalJoinBtn').addEventListener('click', doJoin);
+  inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') doJoin(); });
+}
+
+// ═══════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function() {
+  // Max players picker
+  g('maxPlayersRow').addEventListener('click', function(e) {
+    var btn = e.target.closest('.pcount-btn');
+    if (!btn) return;
+    g('maxPlayersRow').querySelectorAll('.pcount-btn').forEach(function(b) { b.classList.remove('sel'); });
+    btn.classList.add('sel');
+    maxPlayers = parseInt(btn.dataset.n);
+  });
+
+  // Daily challenge buttons
+  g('dailyPlayBtn').addEventListener('click', function() {
+    loadLibs(function() { startDailyGame(); });
+  });
+  g('dailyLboardBtn').addEventListener('click', function() {
+    loadLibs(function() { loadDailyLeaderboard(true); });
+  });
+
+  g('hostBtn').addEventListener('click', function() {
+    loadLibs(function() { hostGame(); });
+  });
+
+  g('joinBtn').addEventListener('click', function() {
+    loadLibs(function() { joinGame(g('joinCode').value); });
+  });
+
+  g('joinCode').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') g('joinBtn').click();
+  });
+  g('hostName').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') g('hostBtn').click();
+  });
+
+  g('lobbyUzone').addEventListener('click', function() { g('lobbyFile').click(); });
+  g('lobbyFile').addEventListener('change',  function() { handleFileInput(this); });
+
+  g('startBtn').addEventListener('click', startGame);
+  g('leaveBtn').addEventListener('click', leaveRoom);
+  g('playAgainBtn').addEventListener('click', playAgain);
+  g('newRoomBtn').addEventListener('click', function() {
+    isDailyMode = false;
+    g('dailyShareWrap').style.display = 'none';
+    g('dailyGameBadge').style.display = 'none';
+    leaveRoom();
+  });
+
+  // Init daily card
+  initDailyCard();
+
+  // Run stale room cleanup after Firebase loads
+  // Delayed slightly so it doesn't compete with the initial page render
+  loadLibs(function() {
+    initDB();
+    setTimeout(function() {
+      cleanStaleRooms();
+      cleanDailyQueue();
+    }, 2000); // 2s delay — let page settle first
+  });
+
+  // Auto-join from URL needs libs too
+  var param = new URLSearchParams(location.search).get('room');
+  if (param) {
+    loadLibs(function() { checkUrlRoom(); });
+  }
+});
+
+// itch.io build — ad system removed, add back for own site/CrazyGames/app
+
+// ═══════════════════════════════════════════════
+// STALE ROOM CLEANUP
+// Runs once on page load. Scans all rooms under
+// DB_PATH and removes any that are:
+//   - older than 2 hours (based on room.created)
+//   - OR have 0 players and status is still 'waiting'
+// This catches rooms where onDisconnect() failed
+// (bad network cut, browser crash, etc.)
+// ═══════════════════════════════════════════════
+function cleanStaleRooms() {
+  // Only run after Firebase is loaded
+  if (!db) return;
+  var TWO_HOURS = 2 * 60 * 60 * 1000;
+  var cutoff = Date.now() - TWO_HOURS;
+
+  db.ref(DB_PATH).once('value', function(snap) {
+    if (!snap.exists()) return;
+    snap.forEach(function(roomSnap) {
+      var code = roomSnap.key;
+      // Skip daily matchmaking rooms (they use a different key format)
+      if (code.indexOf('DAILY_') === 0) return;
+
+      var room = roomSnap.val();
+      if (!room) return;
+
+      var isOld     = room.created && room.created < cutoff;
+      var isEmpty   = !room.players || Object.keys(room.players).length === 0;
+      var isStuck   = isEmpty && room.status === 'waiting';
+      var isAbandoned = room.status === 'started' && isOld;
+
+      if (isOld || isStuck || isAbandoned) {
+        db.ref(DB_PATH + '/' + code).remove().then(function() {
+          console.log('[cleanup] Removed stale room:', code,
+            isOld ? '(>2h old)' : isStuck ? '(empty waiting)' : '(abandoned started)');
+        }).catch(function(err) {
+          // Silently ignore permission errors (not our room)
+          console.warn('[cleanup] Could not remove room', code, err.message);
+        });
+      }
+    });
+  }, function(err) {
+    // Firebase not ready or rules block the read — silently skip
+    console.warn('[cleanup] Could not scan rooms:', err.message);
+  });
+}
+
+// Also clean up stale daily queue entries (players who queued but never matched)
+function cleanDailyQueue() {
+  if (!db) return;
+  var THIRTY_MIN = 30 * 60 * 1000;
+  var cutoff = Date.now() - THIRTY_MIN;
+  var dateKey = typeof dailyDateKey !== 'undefined' && dailyDateKey
+    ? dailyDateKey
+    : (function() {
+        var d = new Date();
+        return d.getFullYear() + '-'
+          + String(d.getMonth() + 1).padStart(2, '0') + '-'
+          + String(d.getDate()).padStart(2, '0');
+      })();
+
+  db.ref(DB_PATH + '_daily/' + dateKey + '/queue').once('value', function(snap) {
+    if (!snap.exists()) return;
+    snap.forEach(function(entry) {
+      var val = entry.val();
+      if (val && val.ts && val.ts < cutoff && val.status === 'waiting') {
+        entry.ref.remove().catch(function() {});
+        console.log('[cleanup] Removed stale queue entry:', entry.key);
+      }
+    });
+  }, function() {}); // silently ignore errors
+}
+
+
+// ═══════════════════════════════════════════════
+// DAILY CHALLENGE SYSTEM
+// ═══════════════════════════════════════════════
+
+var isDailyMode       = false;
+var dailyMode         = 'solo';   // 'solo' | 'multi'
+var dailyDifficulty   = 'easy';   // 'easy' | 'hard' — used for daily challenge ONLY
+var hostDifficulty    = 'easy';   // 'easy' | 'hard' — set by host, used for multiplayer
+var dailyDateKey      = '';       // e.g. "2026-03-13"
+var dailyMoveLog      = [];       // [{level, solved}] for share grid
+var dailyMatchRef     = null;     // Firebase ref for daily matchmaking
+var dailyStreak       = 0;
+var dailyGradientImg  = null;     // cached gradient data URL for today
+
+// ── Date seed: same puzzle for everyone on same day ──
+function getDailyDateKey() {
+  var d = new Date();
+  return d.getFullYear() + '-'
+    + String(d.getMonth() + 1).padStart(2, '0') + '-'
+    + String(d.getDate()).padStart(2, '0');
+}
+
+function getDailySeed() {
+  // Hash the date string into a stable integer seed
+  var s = getDailyDateKey();
+  var h = 0;
+  for (var i = 0; i < s.length; i++) {
+    h = Math.imul(31, h) + s.charCodeAt(i) | 0;
+  }
+  return Math.abs(h);
+}
+
+function getDailyStorageKey() {
+  return 'pf_daily_' + getDailyDateKey();
+}
+
+function hasPlayedToday() {
+  try { return !!localStorage.getItem(getDailyStorageKey()); } catch(e) { return false; }
+}
+
+function saveDailyResult(result) {
+  try { localStorage.setItem(getDailyStorageKey(), JSON.stringify(result)); } catch(e) {}
+  updateStreak();
+}
+
+function getTodayResult() {
+  try {
+    var r = localStorage.getItem(getDailyStorageKey());
+    return r ? JSON.parse(r) : null;
+  } catch(e) { return null; }
+}
+
+function updateStreak() {
+  // Count consecutive days with a saved result
+  var streak = 0;
+  var d = new Date();
+  for (var i = 0; i < 365; i++) {
+    var key = 'pf_daily_' + d.getFullYear() + '-'
+      + String(d.getMonth() + 1).padStart(2, '0') + '-'
+      + String(d.getDate()).padStart(2, '0');
+    try {
+      if (localStorage.getItem(key)) { streak++; d.setDate(d.getDate() - 1); }
+      else break;
+    } catch(e) { break; }
+  }
+  dailyStreak = streak;
+  try { localStorage.setItem('pf_streak', streak); } catch(e) {}
+}
+
+function initDailyCard() {
+  dailyDateKey = getDailyDateKey();
+
+  // Format date nicely
+  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var d = new Date();
+  var dateStr = months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+  g('dailyDateDisp').textContent = dateStr;
+
+  // Streak
+  updateStreak();
+  if (dailyStreak > 0) {
+    g('dailyStreakDisp').style.display = '';
+    g('streakNum').textContent = dailyStreak;
+  }
+
+  // Already played today?
+  if (hasPlayedToday()) {
+    var res = getTodayResult();
+    g('playedTodayMsg').style.display = '';
+    g('playedTodayMsg').innerHTML = '<b style="color:var(--stamp3);">Already played today!</b><br>'
+      + 'Your score: ' + (res ? res.moves + ' moves in ' + fmt(res.time) : '--') + '<br>'
+      + 'Come back tomorrow for a new puzzle.';
+  }
+
+  // Click daily card to open panel
+  g('dailyCard').addEventListener('click', function() {
+    loadLibs(function() { openDailyPanel(); });
+  });
+}
+
+function openDailyPanel() {
+  g('dailyPanel').style.display = '';
+  g('dailyCard').style.display = 'none';
+
+  // Pre-fill name if we have one
+  if (myName) g('dailyName').value = myName;
+
+  loadDailyLeaderboard(false);
+}
+
+function closeDailyPanel() {
+  g('dailyPanel').style.display = 'none';
+  g('dailyCard').style.display = '';
+}
+
+function setDailyMode(mode) {
+  dailyMode = mode;
+  g('tabSolo').classList.toggle('active', mode === 'solo');
+  g('tabMulti').classList.toggle('active', mode === 'multi');
+  // Show difficulty picker only in solo mode
+  // Multi is always hard — keeps random matchmaking fair
+  if (g('dailyDiffWrap')) {
+    g('dailyDiffWrap').style.display = mode === 'solo' ? '' : 'none';
+  }
+  if (mode === 'multi') {
+    dailyDifficulty = 'hard';
+  }
+}
+
+function setDailyDifficulty(diff) {
+  dailyDifficulty = diff;
+  if (g('tabDailyEasy')) g('tabDailyEasy').classList.toggle('active', diff === 'easy');
+  if (g('tabDailyHard')) g('tabDailyHard').classList.toggle('active', diff === 'hard');
+}
+
+function setHostDifficulty(diff) {
+  hostDifficulty = diff;
+  g('hostTabEasy').classList.toggle('active', diff === 'easy');
+  g('hostTabHard').classList.toggle('active', diff === 'hard');
+}
+
+// ── Generate seeded 4-corner gradient ──
+// Each corner gets a vivid, clearly distinct colour.
+// Colours are forced 90° apart on the hue wheel so they never look similar.
+// Same seed = same gradient for everyone on the same day.
+function generateDailyGradient(seed, size) {
+  var rng = mkRng(seed | 0);
+
+  // Pick a random base hue, then space the other 3 exactly 90° apart
+  // Add a small per-corner jitter (±20°) so it's not robotically uniform
+  var baseHue = Math.floor(rng() * 360);
+  var hues = [
+    (baseHue +   0 + Math.floor(rng() * 40) - 20 + 360) % 360, // top-left
+    (baseHue +  90 + Math.floor(rng() * 40) - 20 + 360) % 360, // top-right
+    (baseHue + 180 + Math.floor(rng() * 40) - 20 + 360) % 360, // bottom-left
+    (baseHue + 270 + Math.floor(rng() * 40) - 20 + 360) % 360  // bottom-right
+  ];
+
+  // High saturation (85-100%) and medium lightness (40-55%) = vivid, clearly distinct
+  var cols = hues.map(function(h) {
+    return {
+      h: h,
+      s: 85 + Math.floor(rng() * 15),  // 85-100% — punchy, not pastel
+      l: 40 + Math.floor(rng() * 15)   // 40-55% — not too dark, not washed out
+    };
+  });
+
+  function hsla(c, a) {
+    return 'hsla(' + c.h + ',' + c.s + '%,' + c.l + '%,' + a + ')';
+  }
+
+  var cv = document.createElement('canvas');
+  cv.width = size; cv.height = size;
+  var ctx = cv.getContext('2d');
+
+  // Fill black base first so alpha compositing works correctly
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, size, size);
+
+  // Each corner gets its own radial gradient that fades from full colour at
+  // the corner to fully transparent at the center — they overlap and blend
+  // naturally in the middle, creating the 4-corner merge effect.
+  var corners = [
+    { x: 0,    y: 0,    col: cols[0] }, // top-left
+    { x: size, y: 0,    col: cols[1] }, // top-right
+    { x: 0,    y: size, col: cols[2] }, // bottom-left
+    { x: size, y: size, col: cols[3] }  // bottom-right
+  ];
+
+  // Radius reaches just past center so colours overlap and blend
+  var radius = size * 0.85;
+
+  corners.forEach(function(corner) {
+    var grd = ctx.createRadialGradient(
+      corner.x, corner.y, 0,       // start: full colour AT the corner
+      corner.x, corner.y, radius   // end: transparent, past center
+    );
+    grd.addColorStop(0,   hsla(corner.col, 1));    // vivid at corner
+    grd.addColorStop(0.5, hsla(corner.col, 0.7));  // still visible midway
+    grd.addColorStop(1,   hsla(corner.col, 0));    // fades out
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, size, size);
+  });
+
+  return cv.toDataURL('image/jpeg', 0.93);
+}
+
+// ── Start daily game ──
+function startDailyGame() {
+  myName = g('dailyName').value.trim() || 'Player';
+  myId   = myId || genId();
+  isDailyMode = true;
+  dailyMoveLog = [];
+  sharedSeed  = getDailySeed();
+
+  // Generate today's gradient (same seed = same gradient for everyone)
+  // Cache it so we don't regenerate on every level
+  // Invalidate cache if date has changed (e.g. user left tab open overnight)
+  var _todayKey = getDailyDateKey();
+  if (!dailyGradientImg || dailyGradientImg.dateKey !== _todayKey) {
+    dailyGradientImg = { data: generateDailyGradient(sharedSeed, 480), dateKey: _todayKey };
+  }
+  // Set as the puzzle image for daily mode
+  imgData = dailyGradientImg.data;
+
+  // dailyDifficulty is already set by player choice (solo) or forced hard (multi)
+  g('dailyGameBadge').textContent = 'Daily Challenge — ' + (dailyDifficulty === 'hard' ? 'Hard' : 'Easy');
+  g('dailyGameBadge').style.display = '';
+
+  if (dailyMode === 'solo') {
+    startDailySolo();
+  } else {
+    startDailyMulti();
+  }
+}
+
+// ── SOLO MODE ──
+function startDailySolo() {
+  myRole = 'daily_solo';
+  curLv = 0; moves = 0; myFinished = false;
+  show('countdownScreen');
+  var el = g('cnum'); var n = 3;
+  var iv = setInterval(function() {
+    el.textContent = n;
+    n--;
+    if (n < 0) { clearInterval(iv); el.textContent = 'GO!'; setTimeout(beginDailyGame, 480); }
+  }, 800);
+}
+
+function beginDailyGame() {
+  startTime = Date.now();
+  show('gameScreen');
+  g('dcBanner').style.display = 'none';
+  // No Firebase race bars for solo -- show placeholder
+  g('raceRows').innerHTML = '<div style="font-size:0.65rem;color:var(--ink-light);text-align:center;padding:8px 0;">Solo mode -- beat the clock!</div>';
+  startTimer();
+  buildPuzzle(sharedSeed);
+}
+
+// Override levelDone finish for daily
+var _origLevelDone = null;
+
+// ── MULTI MODE: matchmaking ──
+function startDailyMulti() {
+  initDB();
+  show('waitingScreen'); // no separate joining screen, use waitingScreen
+
+  // Use a simple matchmaking queue in Firebase
+  var queueRef = db.ref(DB_PATH + '_daily/' + dailyDateKey + '/queue');
+  var myQRef = queueRef.child(myId);
+
+  myQRef.set({ name: myName, ts: Date.now(), status: 'waiting' });
+  myQRef.onDisconnect().remove();
+
+  toast('Looking for an opponent...', 5000);
+
+  // Watch for a match
+  queueRef.once('value', function(snap) {
+    var q = snap.val() || {};
+    var waiting = Object.keys(q).filter(function(id) {
+      return id !== myId && q[id].status === 'waiting';
+    });
+
+    if (waiting.length > 0) {
+      // Found someone -- create a room together
+      var opponentId = waiting[0];
+      var newRoomCode = 'DAILY_' + dailyDateKey + '_' + Math.random().toString(36).slice(2,6).toUpperCase();
+      myRole = 'host';
+      maxPlayers = 2;
+      roomCode = newRoomCode;
+      roomRef = db.ref(DB_PATH + '/' + newRoomCode);
+      meRef   = roomRef.child('players/' + myId);
+
+      roomRef.set({ host: myId, hostName: myName, maxPlayers: 2, status: 'waiting', seed: sharedSeed, imgData: '', isDaily: true, created: Date.now() });
+      roomRef.onDisconnect().remove();
+      meRef.set({ name: myName, ready: false, level: 0, ts: Date.now() });
+      meRef.onDisconnect().remove();
+
+      // Mark opponent's queue entry as matched
+      queueRef.child(opponentId).update({ status: 'matched', roomCode: newRoomCode });
+      myQRef.remove();
+
+      // Start game
+      roomRef.update({ status: 'started' });
+      runCountdown();
+    } else {
+      // No one waiting -- sit in queue, watch for match
+      myQRef.update({ status: 'waiting' });
+      var unsubMatch = myQRef.on('value', function(snap) {
+        var me = snap.val();
+        if (!me) return;
+        if (me.status === 'matched' && me.roomCode) {
+          myQRef.off('value', unsubMatch);
+          myQRef.remove();
+          // Join the room the other player created
+          myRole = 'guest';
+          roomCode = me.roomCode;
+          roomRef = db.ref(DB_PATH + '/' + me.roomCode);
+          meRef   = roomRef.child('players/' + myId);
+          meRef.set({ name: myName, ready: false, level: 0, ts: Date.now() });
+          meRef.onDisconnect().remove();
+
+          // Listen for game start
+          roomRef.on('value', function(rsnap) {
+            var r = rsnap.val();
+            if (r && r.status === 'started') {
+              roomRef.off('value');
+              sharedSeed = r.seed;
+              // Generate gradient for guest side too
+              var _gKey = getDailyDateKey();
+              if (!dailyGradientImg || dailyGradientImg.dateKey !== _gKey) {
+                dailyGradientImg = { data: generateDailyGradient(sharedSeed, 480), dateKey: _gKey };
+              }
+              imgData = dailyGradientImg.data;
+              runCountdown();
+            }
+          });
+        }
+      });
+
+      // Timeout after 30s -- start solo instead
+      setTimeout(function() {
+        myQRef.off('value', unsubMatch);
+        myQRef.remove();
+        toast('No opponent found -- starting solo!', 3000);
+        startDailySolo();
+      }, 30000);
+    }
+  });
+}
+
+// ── DAILY LEVEL DONE (track emoji log) ──
+function dailyLevelDone() {
+  // Record this level as solved
+  dailyMoveLog.push({ level: curLv, solved: true, moves: moves });
+  curLv++;
+  meRef && meRef.update({ level: curLv, moves: moves });
+
+  if (curLv >= LEVELS.length) {
+    myFinished = true;
+    clearInterval(timerIv);
+    var elapsed = Date.now() - startTime;
+
+    // Save to localStorage
+    saveDailyResult({ moves: moves, time: elapsed, date: dailyDateKey });
+
+    // Submit to Firebase daily leaderboard
+    submitDailyScore(myName, moves, elapsed);
+
+    // Show results
+    setTimeout(function() { showDailyResults(elapsed); }, 600);
+  } else {
+    toast('Level ' + curLv + ' done!');
+    updateLvDots();
+    setTimeout(function() { buildPuzzle(sharedSeed); }, 300);
+  }
+}
+
+// ── SUBMIT SCORE ──
+function submitDailyScore(name, mv, ms) {
+  if (!db) return;
+  // Separate leaderboard paths per difficulty so easy/hard don't compete together
+  var diff = dailyDifficulty || 'easy';
+  var lbRef = db.ref(DB_PATH + '_daily/' + dailyDateKey + '/scores_' + diff + '/' + myId);
+  lbRef.set({ name: name, moves: mv, time: ms, diff: diff, ts: Date.now() });
+}
+
+// ── LOAD LEADERBOARD ──
+function loadDailyLeaderboard(showWrap) {
+  if (!db) { initDB(); }
+  // Load both easy and hard leaderboards simultaneously and render with tabs
+  var diff = dailyDifficulty || 'easy';
+  var scoresRef = db.ref(DB_PATH + '_daily/' + dailyDateKey + '/scores_' + diff);
+  scoresRef.orderByChild('time').limitToFirst(10).once('value', function(snap) {
+    var scores = [];
+    snap.forEach(function(child) { scores.push(Object.assign({ id: child.key }, child.val())); });
+    scores.sort(function(a, b) { return a.time - b.time; });
+    renderDailyLeaderboard(scores, diff);
+    if (showWrap) g('dailyLboardWrap').style.display = '';
+  });
+}
+
+function renderDailyLeaderboard(scores, diff) {
+  var tb = g('dailyLboard');
+  var modeLabel = diff === 'hard' ? '🔴 Hard Mode' : '🟢 Easy Mode';
+  tb.innerHTML = '<tr><th colspan="4" style="text-align:left;padding-bottom:8px;font-size:0.6rem;letter-spacing:2px;color:var(--stamp);">' + modeLabel + ' — Top 10</th></tr>'
+    + '<tr><th>#</th><th>Player</th><th>Time</th><th>Moves</th></tr>';
+  if (scores.length === 0) {
+    tb.innerHTML += '<tr><td colspan="4" style="color:var(--ink-light);font-size:0.65rem;padding:12px 6px;">No scores yet. Be first!</td></tr>';
+    return;
+  }
+  scores.forEach(function(s, i) {
+    var tr = document.createElement('tr');
+    if (s.id === myId) tr.className = 'me';
+    var crown = i === 0 ? '<span class="crown">&#9733;</span> ' : '';
+    tr.innerHTML = '<td class="drank">' + (i + 1) + '</td>'
+      + '<td>' + crown + esc(s.name) + (s.id === myId ? ' <b>(you)</b>' : '') + '</td>'
+      + '<td>' + fmt(s.time) + '</td>'
+      + '<td>' + s.moves + '</td>';
+    tb.appendChild(tr);
+  });
+}
+
+// ── SHOW DAILY RESULTS ──
+function showDailyResults(elapsed) {
+  // Build Wordle-style emoji grid
+  // Rows = levels (5), cols = moves buckets (1-5 squares per level)
+  var grid = [];
+  var levelEmojis = [];
+  LEVELS.forEach(function(n, i) {
+    var log = dailyMoveLog[i];
+    if (!log) { levelEmojis.push(['⬛','⬛','⬛']); return; }
+    // Grade based on moves vs level size
+    var par = n * n * 2; // rough par
+    var pct = log.moves / par;
+    var sq = pct < 0.5 ? '🟩' : pct < 0.8 ? '🟨' : '🟥';
+    levelEmojis.push([sq, sq, sq]);
+  });
+
+  var shareGrid = g('shareGrid');
+  shareGrid.innerHTML = '';
+  levelEmojis.forEach(function(row) {
+    row.forEach(function(em) {
+      var span = document.createElement('span');
+      span.className = 'share-emoji';
+      span.textContent = em;
+      shareGrid.appendChild(span);
+    });
+    var br = document.createElement('div');
+    br.style.cssText = 'width:100%;height:2px;';
+    shareGrid.appendChild(br);
+  });
+
+  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var d = new Date();
+  g('shareDate').textContent = months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+  g('shareStats').textContent = moves + ' moves  |  ' + fmt(elapsed);
+
+  // Get rank from leaderboard
+  loadDailyLeaderboard(false);
+
+  // Show win screen with share card
+  g('wStamp').textContent = 'DONE';
+  g('wStamp').className = 'wstamp won';
+  g('wTitle').textContent = 'Daily Complete!';
+  g('wSub').textContent = "You finished today's challenge!";
+  g('wMoves').textContent = moves;
+  g('wTime').textContent = fmt(elapsed);
+  g('wRank').textContent = '--';
+  g('dailyShareWrap').style.display = '';
+  g('playAgainBtn').style.display = 'none';
+
+  // Fetch rank
+  var _diff = dailyDifficulty || 'easy';
+  db.ref(DB_PATH + '_daily/' + dailyDateKey + '/scores_' + _diff)
+    .orderByChild('time').once('value', function(snap) {
+      var rank = 1;
+      snap.forEach(function(child) {
+        if (child.val().time < elapsed) rank++;
+      });
+      g('wRank').textContent = '#' + rank;
+    });
+
+  // Wire share button
+  g('shareBtn').onclick = function() {
+    var emojis = levelEmojis.map(function(r) { return r.join(''); }).join('\n');
+    var months2 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var d2 = new Date();
+    var nl = '\n';
+    var text = 'Puzzle Race Daily - ' + months2[d2.getMonth()] + ' ' + d2.getDate() + nl + emojis + nl + moves + ' moves | ' + fmt(elapsed) + nl + 'Play at: pixelforge0460.itch.io/puzzle-race';
+
+    if (navigator.share) {
+      navigator.share({ title: 'Puzzle Race Daily', text: text });
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(function() {
+        g('shareConfirm').style.display = '';
+        setTimeout(function() { g('shareConfirm').style.display = 'none'; }, 3000);
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      g('shareConfirm').style.display = '';
+      setTimeout(function() { g('shareConfirm').style.display = 'none'; }, 3000);
+    }
+  };
+
+  show('winScreen');
+  // Populate regular leaderboard table with daily scores
+  var _diffWin = dailyDifficulty || 'easy';
+  db.ref(DB_PATH + '_daily/' + dailyDateKey + '/scores_' + _diffWin)
+    .orderByChild('time').limitToFirst(10).once('value', function(snap) {
+      var scores = [];
+      snap.forEach(function(child) { scores.push(Object.assign({ id: child.key }, child.val())); });
+      scores.sort(function(a, b) { return a.time - b.time; });
+      var tb = g('leaderboard');
+      var modeTag = _diffWin === 'hard' ? '🔴 Hard' : '🟢 Easy';
+      tb.innerHTML = '<tr><th colspan="4" style="text-align:left;font-size:0.6rem;letter-spacing:2px;color:var(--stamp);padding-bottom:6px;">' + modeTag + ' Mode Leaderboard</th></tr>'
+        + '<tr><th>#</th><th>Player</th><th>Time</th><th>Moves</th></tr>';
+      scores.forEach(function(s, i) {
+        var tr = document.createElement('tr');
+        if (s.id === myId) tr.className = 'me';
+        tr.innerHTML = '<td class="rank">' + (i+1) + '</td>'
+          + '<td>' + esc(s.name) + (s.id === myId ? ' <b>(you)</b>' : '') + '</td>'
+          + '<td>' + fmt(s.time) + '</td>'
+          + '<td>' + s.moves + '</td>';
+        tb.appendChild(tr);
+      });
+    });
+}
+
+</script>
+</body>
+</html>
