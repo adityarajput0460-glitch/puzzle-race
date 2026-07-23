@@ -1,4 +1,4 @@
-<![CDATA[<p align="center">
+<p align="center">
   <img src="assets/banner.png" alt="Puzzle Race Banner" width="100%"/>
 </p>
 
@@ -14,10 +14,10 @@
   <a href="#-gameplay">Gameplay</a> •
   <a href="#-tech-stack">Tech Stack</a> •
   <a href="#-architecture">Architecture</a> •
-  <a href="#-project-structure">Structure</a> •
+  <a href="#-project-structure">Project Structure</a> •
   <a href="#-getting-started">Getting Started</a> •
   <a href="#-daily-challenge">Daily Challenge</a> •
-  <a href="#-firebase-schema">Firebase Schema</a>
+  <a href="#-puzzle-engine">Puzzle Engine</a>
 </p>
 
 ---
@@ -28,16 +28,16 @@
 |---|---|
 | 🏁 **Multiplayer Race** | 2–6 players compete in real-time to solve puzzles fastest |
 | 📅 **Daily Challenge** | Same puzzle for everyone each day, with a global leaderboard |
-| 🎲 **Random Opponent Matchmaking** | Queued matchmaking — get matched with a stranger for Daily Multi mode |
+| 🎲 **Random Matchmaking** | Get matched with a stranger for Daily Multi mode |
 | 🖼️ **Custom Image Upload** | Host uploads an image that becomes the puzzle for all players |
-| 🎨 **Seeded Gradient Puzzles** | Auto-generated vivid 4-corner gradient images when no photo is uploaded |
+| 🎨 **Seeded Gradient Puzzles** | Auto-generated vivid 4-corner gradient when no photo is uploaded |
 | 🔢 **Difficulty Levels** | Easy (tile numbers visible) vs Hard (no numbers) |
 | 📊 **Live Race Progress Bars** | Watch all opponents' progress update in real-time |
 | 🔗 **Shareable Room Links** | Invite friends with a direct URL — auto-join modal on arrival |
 | 📱 **Mobile-First & Responsive** | Fully responsive; rotate-to-portrait prompt on small landscape screens |
-| 🧹 **Stale Room Cleanup** | Automatic cleanup of abandoned or old Firebase rooms on page load |
+| 🧹 **Stale Room Cleanup** | Automatic cleanup of abandoned Firebase rooms on page load |
 | 🔥 **Daily Streak Tracker** | Tracks consecutive days played, stored in `localStorage` |
-| 📤 **Wordle-Style Share Card** | Emoji grid summarising your daily performance, shareable via clipboard or Web Share API |
+| 📤 **Wordle-Style Share Card** | Emoji grid of your daily run, shareable via clipboard or Web Share API |
 
 ---
 
@@ -54,21 +54,21 @@
 4. **3… 2… 1… GO!** — everyone starts simultaneously after a synchronized countdown.
 5. **Solve the sliding puzzles** — click any tile adjacent to the blank space to move it.
 6. **Progress through 5 levels**: 3×3 → 4×4 → 5×5 → 6×6 → 7×7.
-7. **First to complete all 5 levels wins** — the game ends for everyone when any player finishes.
+7. **First to complete all 5 levels wins** — the game ends for everyone the moment any player finishes.
 
 ### Controls
 
-| Action | Control |
+| Action | How |
 |---|---|
 | Move a tile | Click or tap any tile adjacent to the empty space |
-| Copy room link | Click the link box in the waiting room |
+| Copy invite link | Click the link box in the waiting room |
 | Leave a room | Click "Leave Room" |
 
 ### Scoring & Ranking
 
-- **Winner**: First player to complete all 5 puzzle levels.
-- **Others**: Ranked by highest level reached, then fewest total moves as a tiebreaker.
-- **Daily Leaderboard**: Sorted by total time to complete all levels; separate boards for Easy and Hard difficulty.
+- **Winner** — First player to complete all 5 puzzle levels.
+- **Others** — Ranked by highest level reached, then fewest total moves as a tiebreaker.
+- **Daily Leaderboard** — Sorted by total time; separate boards for Easy and Hard difficulty.
 
 ---
 
@@ -78,12 +78,12 @@
 |---|---|
 | **Frontend** | Vanilla HTML5, CSS3, JavaScript (ES5-compatible) |
 | **Fonts** | Google Fonts — *Bebas Neue* (display) + *DM Mono* (body) |
-| **Backend / Database** | Firebase Realtime Database (v9 compat SDK, loaded lazily) |
-| **State Persistence** | `localStorage` (daily results, streak counter) |
-| **Image Processing** | HTML5 Canvas API (image resize, gradient generation) |
+| **Backend / Database** | Firebase Realtime Database (v9 compat SDK, lazily loaded) |
+| **State Persistence** | `localStorage` — daily results & streak counter |
+| **Image Processing** | HTML5 Canvas API — image resize & gradient generation |
 | **Build Tool** | None — zero-dependency, single-file application |
 
-> **Zero dependencies to install.** The game runs as a single `.html` file — open it in a browser and go.
+> **Zero dependencies to install.** The entire game is a single `.html` file — open it in a browser and play.
 
 ---
 
@@ -95,50 +95,50 @@
 
 ### How Real-Time Sync Works
 
-Puzzle Race uses **Firebase Realtime Database** as its backend. All game state lives in the cloud; clients listen for changes and update the UI reactively.
+Puzzle Race uses **Firebase Realtime Database** as its backend. All game state lives in the cloud; every client listens for changes and updates the UI reactively — no custom server required.
 
 ```
-puzzle_race2/                     ← multiplayer rooms
+puzzle_race2/                       ← multiplayer rooms
   {ROOM_CODE}/
     host: "playerId"
     status: "waiting" | "started"
-    seed: 1234567890              ← shared PRNG seed
-    imgData: "data:image/jpeg..." ← base64 image (optional)
+    seed: 1234567890                ← shared PRNG seed (same for all players)
+    imgData: "data:image/jpeg..."   ← base64 puzzle image (optional)
     difficulty: "easy" | "hard"
     gameOver: true | null
     winnerId: "playerId"
     players/
       {playerId}/
         name: "Alice"
-        level: 2                  ← levels completed
+        level: 2                    ← levels completed so far
         moves: 47
         finished: false
-        finishTime: 94200
+        finishTime: 94200           ← ms since game start
 
-puzzle_race2_daily/               ← daily challenge data
+puzzle_race2_daily/                 ← daily challenge data
   {YYYY-MM-DD}/
-    queue/                        ← matchmaking queue
+    queue/                          ← matchmaking queue
       {playerId}/
         name: "Bob"
         status: "waiting" | "matched"
         roomCode: "DAILY_..."
-    scores_easy/                  ← easy mode leaderboard
+    scores_easy/                    ← easy mode leaderboard
       {playerId}: { name, moves, time, ts }
-    scores_hard/                  ← hard mode leaderboard
+    scores_hard/                    ← hard mode leaderboard
       {playerId}: { name, moves, time, ts }
 ```
 
 ### Key Design Decisions
 
-**Seeded PRNG (`mkRng`)**: A custom Mulberry32-inspired pseudo-random number generator ensures every player gets an *identical* puzzle layout from the same seed — no server-side game logic needed.
+**Seeded PRNG (`mkRng`)** — A custom Mulberry32-inspired pseudo-random number generator ensures every player gets an *identical* puzzle shuffle from the same seed. No server-side game logic needed.
 
-**`gameOver` sentinel**: Instead of every client polling to detect when someone wins, the first player to finish pushes `gameOver: true` to Firebase. All other clients' listeners immediately trigger `showResults()`.
+**`gameOver` sentinel** — Instead of polling, the first player to finish pushes `gameOver: true` to Firebase. All other clients' listeners fire immediately and show results.
 
-**Lazy Firebase loading**: The Firebase SDK scripts are only injected into the page when a player first interacts with a multiplayer or daily feature — keeping the initial page load fast.
+**Lazy Firebase loading** — Firebase SDK scripts are only injected when a player first interacts with a multiplayer or daily feature, keeping the initial page load fast.
 
-**`onDisconnect().remove()`**: Every player reference and room (when host) is registered to auto-delete if the browser tab closes or the connection drops, preventing ghost rooms.
+**`onDisconnect().remove()`** — Every player reference (and the whole room when the host leaves) is registered to auto-delete on disconnect, preventing ghost rooms.
 
-**Image as base64 in Firebase**: When a host uploads a photo, it's resized to a max of 480×480 JPEG (quality 0.82) via Canvas and stored in the room node. All players' `value` listeners automatically receive it, so no separate CDN or file hosting is needed.
+**Image as base64 in Firebase** — Uploaded photos are resized to max 480×480 JPEG via Canvas and stored directly in the room node. All players receive it automatically via the `value` listener — no CDN or file hosting required.
 
 ---
 
@@ -146,92 +146,91 @@ puzzle_race2_daily/               ← daily challenge data
 
 ```
 puzzle-race/
-├── index (1).html      ← Entire game: HTML + CSS + JavaScript
+├── index (1).html       ← Entire game: HTML + CSS + JavaScript (~1,850 lines)
 ├── assets/
-│   ├── banner.png      ← Repository banner image
+│   ├── banner.png       ← Repository banner
 │   └── architecture.png ← Architecture diagram
-└── README.md           ← This file
+└── README.md            ← This file
 ```
 
-> All game logic, styles, and markup live in one self-contained HTML file (~1,850 lines / ~81 KB). This makes deployment trivially simple — upload to any static host or itch.io.
+> All game logic, styles, and markup live in one self-contained file (~81 KB). Deployment is as simple as uploading a single file to any static host.
 
 ---
 
 ## 🚀 Getting Started
 
-### Play Instantly
-
-> No installation required. Just open the file.
+### Play Instantly (No Install)
 
 1. **Clone or download** this repository:
    ```bash
-   git clone https://github.com/your-username/puzzle-race.git
+   git clone https://github.com/adityarajput0460-glitch/puzzle-race.git
    ```
-2. **Open** `index (1).html` in any modern browser (Chrome, Firefox, Safari, Edge).
-3. That's it — the game is fully functional offline for solo mode. Multiplayer features require an internet connection (Firebase).
+2. **Open** `index (1).html` directly in any modern browser.
+3. Done — the game works offline for solo/daily mode. Multiplayer requires an internet connection (Firebase).
 
-### Host on a Static Server (Recommended for Sharing)
+### Host on a Local Server
 
 ```bash
-# Using Python's built-in server
+# Python 3
 python -m http.server 8080
 # Then open http://localhost:8080
 ```
 
-Or upload the file directly to:
-- **itch.io** (as an HTML game)
-- **GitHub Pages**
-- **Netlify / Vercel** (drag-and-drop deploy)
+Or deploy to any static host:
 
-### Firebase Configuration
+- **itch.io** — upload as an HTML game
+- **GitHub Pages** — enable Pages on this repo
+- **Netlify / Vercel** — drag-and-drop the folder
 
-The project uses a pre-configured Firebase project (`builders-workshop`). If you want to self-host with your own Firebase project:
+### Use Your Own Firebase Project
 
-1. Create a [Firebase project](https://console.firebase.google.com/) and enable **Realtime Database**.
-2. In `index (1).html`, update the `FB_URL` constant at the top of the `<script>` block:
+The game ships pre-configured with a Firebase project. To use your own:
+
+1. Create a project at [console.firebase.google.com](https://console.firebase.google.com/) and enable **Realtime Database**.
+2. In `index (1).html`, update these two constants at the top of the `<script>` block:
    ```javascript
    var FB_URL = 'https://YOUR-PROJECT-default-rtdb.firebaseio.com';
    var DB_PATH = 'puzzle_race2'; // root path for all game data
    ```
-3. Set your Firebase Realtime Database rules to allow read/write (or configure auth as needed).
+3. Set Realtime Database rules to allow read/write as appropriate.
 
 ---
 
 ## 📅 Daily Challenge
 
-The Daily Challenge is the game's signature solo/competitive mode.
+The Daily Challenge is the game's signature competitive mode — the same puzzle for every player in the world on a given day.
 
 ### How It Works
 
-- **Same puzzle daily**: A date string (e.g. `"2026-07-24"`) is hashed into a stable integer seed using a polynomial rolling hash. Every player in the world gets the **exact same shuffled puzzle** for that day.
-- **Same gradient**: The seeded PRNG also generates the background gradient image, so even the puzzle *picture* matches for all players.
-- **Difficulty split**: Easy and Hard use separate Firebase leaderboard paths (`scores_easy` / `scores_hard`), so they never compete.
-- **Played-today guard**: Results are saved to `localStorage` with the date as the key. If you've already played today, the panel shows your score and a "come back tomorrow" message.
-- **Streak tracking**: Every day you complete the challenge, a streak counter increments. The streak is calculated by walking backwards through `localStorage` keys.
+- **Same puzzle daily** — A date string (`"2026-07-24"`) is hashed into a stable integer seed via a polynomial rolling hash. Every player gets the **exact same shuffled tiles** that day.
+- **Same gradient image** — The seeded PRNG also generates the puzzle's background gradient, so even the *picture* matches across all players.
+- **Separate leaderboards** — Easy and Hard difficulty use different Firebase paths (`scores_easy` / `scores_hard`) so they never compete.
+- **Played-today guard** — Results are saved to `localStorage`. If you've already played today, the panel shows your score and "come back tomorrow".
+- **Streak tracking** — Consecutive-day streaks are calculated by walking backwards through `localStorage` date keys.
 
-### Daily Multi Mode
+### Daily Multi Mode (Matchmaking)
 
-When you choose "Race a Random Player" in the Daily panel:
+When you pick **"Race a Random Player"**:
 
-1. Your player entry is pushed to a **matchmaking queue** in Firebase (`puzzle_race2_daily/{date}/queue`).
-2. The client reads the queue. If someone is already waiting, it creates a room, marks them as matched, and starts the countdown.
-3. If the queue is empty, it waits up to **30 seconds** listening for a match. After 30s with no match, it falls back to solo mode.
+1. Your entry is pushed to a Firebase matchmaking queue for today's date.
+2. If someone else is already waiting, the code creates a room instantly, marks them as matched, and starts the countdown.
+3. If the queue is empty, the client waits up to **30 seconds** for a match, then falls back to solo mode automatically.
 
 ### Share Card
 
-After completing the daily challenge, a **Wordle-style emoji grid** is generated:
+After finishing the daily, a **Wordle-style emoji grid** summarises your run:
 
 ```
-🟩🟩🟩   ← Level 1 (solved efficiently — under 50% of par moves)
-🟨🟨🟨   ← Level 2 (solved — 50–80% of par)
-🟥🟥🟥   ← Level 3 (solved — over 80% of par)
+🟩🟩🟩   ← Level 1 — solved in under 50% of par moves
+🟨🟨🟨   ← Level 2 — solved in 50–80% of par moves
+🟥🟥🟥   ← Level 3 — solved in over 80% of par moves
 🟩🟩🟩   ← Level 4
 🟩🟩🟩   ← Level 5
 
 47 moves | 3:22
 ```
 
-You can share this via the **Web Share API** (mobile) or copy it to clipboard (desktop).
+Share via the **Web Share API** on mobile, or copy to clipboard on desktop.
 
 ---
 
@@ -239,58 +238,61 @@ You can share this via the **Web Share API** (mobile) or copy it to clipboard (d
 
 ### Shuffling Algorithm
 
-Tiles are shuffled using a **random-walk shuffle** (guaranteed solvable):
+Tiles are shuffled with a **random-walk shuffle** — guaranteed to always produce a solvable puzzle:
 
-1. Start with the empty tile at position `n²-1` (bottom-right).
-2. Repeat `n² × 60` times: pick a random valid neighbour of the empty tile and swap.
-3. Since every step is a legal move, the resulting state is always reachable from the solved state — and therefore always solvable.
+1. Begin with the blank tile at position `n² - 1` (bottom-right corner).
+2. Repeat `n² × 60` times: randomly pick a valid neighbour of the blank and swap.
+3. Because every step is a legal sliding move, the result is always reachable from the solved state.
 
-The PRNG seed for each level is `sharedSeed + (levelIndex × 999983)`, ensuring each level within a session has a distinct but reproducible shuffle.
+Each level uses a deterministic seed of `sharedSeed + (levelIndex × 999983)` so levels are distinct but reproducible.
 
 ### Tile Rendering
 
-Each tile is a `<div>` with:
-- `background-image` pointing to the puzzle image (base64 data URL)
-- `background-size` set to the full grid pixel size
-- `background-position` offset to show only the tile's portion of the image
+Each tile is a `<div>` styled with:
 
-Number overlays are rendered as absolutely-positioned `<span>` elements inside each tile, with a drop shadow for readability against any image. They are only shown in **Easy** difficulty mode, and **never** on uploaded photos.
+- `background-image` — the puzzle image (base64 data URL)
+- `background-size` — the full grid pixel dimensions
+- `background-position` — offset to reveal only that tile's slice of the image
+
+Number overlays (Easy mode) are absolutely-positioned `<span>` elements with a drop shadow. They are **never** shown on uploaded photos, only on auto-generated gradients.
 
 ### Responsive Tile Sizing
 
 ```
-TILE = max(floor((window.innerWidth - padding) / gridSize), 40)
+TILE = max( floor( (window.innerWidth - padding) / gridSize ), 40 )
 ```
 
-- On mobile (`< 500px`): padding budget is `52px` (body + card + border + shadow).
-- On desktop: padding budget is `64px`, max grid width `480px`.
-- Minimum tile size of `40px` ensures a 7×7 grid fits on phones as small as ~320px wide.
+| Viewport | Padding Budget | Behaviour |
+|---|---|---|
+| Mobile `< 500px` | 52 px | Near-full-width grid |
+| Desktop | 64 px | Capped at 480 px grid width |
+| Minimum | — | 40 px/tile — fits 7×7 on ~320 px screens |
 
 ---
 
-## 🔒 Security & Data Model Notes
+## 🔒 Security & Data Notes
 
-- **No authentication** — players are identified by randomly generated session IDs (`genId()`), not accounts. This is by design for a casual game.
-- **XSS prevention** — all player-provided strings (names) are sanitized through an `esc()` function before being injected into the DOM.
-- **Stale room cleanup** — on every page load, the client scans all rooms and removes any that are: older than 2 hours, empty and stuck in `"waiting"`, or in a `"started"` state that is also old. This runs 2 seconds after Firebase loads to avoid competing with the initial render.
+- **No authentication** — players use randomly generated session IDs (`genId()`), not accounts. Intentional for a casual party game.
+- **XSS prevention** — all player-supplied strings are run through `esc()` before DOM insertion.
+- **Stale room cleanup** — on every page load (2 s after Firebase initialises), the client scans all rooms and removes any that are: older than 2 hours, empty and stuck in `"waiting"`, or abandoned in `"started"` state.
 
 ---
 
 ## 🎨 Design System
 
-The UI uses a **vintage newspaper / letterpress** aesthetic:
+The UI uses a **vintage newspaper / letterpress** aesthetic with a warm cream palette and ink-black typography.
 
-| Token | Value | Usage |
+| CSS Token | Value | Role |
 |---|---|---|
 | `--ink` | `#0d0d0d` | Primary text, borders, backgrounds |
 | `--paper` | `#f5f0e8` | Page background (warm cream) |
-| `--cream` | `#ede8dc` | Card backgrounds |
+| `--cream` | `#ede8dc` | Card surfaces |
 | `--fold` | `#d4cfc2` | Subtle borders, dividers |
-| `--stamp` | `#c8392b` | Red accent — CTA buttons, active states |
+| `--stamp` | `#c8392b` | Red accent — CTAs, active states |
 | `--stamp2` | `#2563a8` | Blue accent — join buttons |
-| `--stamp3` | `#1a7a4a` | Green accent — success, "finished" states |
+| `--stamp3` | `#1a7a4a` | Green accent — success, finished states |
 
-Interactive components use a **hard shadow** (`box-shadow: 3px 3px 0 var(--ink)`) that shifts on hover/active to simulate physical press. All animations are subtle and prefer `opacity` / `transform` for GPU compositing.
+Buttons use a **hard offset shadow** (`3px 3px 0`) that shifts on hover/active to mimic a physical press. All transitions prefer `opacity` and `transform` for GPU compositing.
 
 ---
 
@@ -301,23 +303,23 @@ Interactive components use a **hard shadow** (`box-shadow: 3px 3px 0 var(--ink)`
 | Chrome / Edge (Chromium) | ✅ Full |
 | Firefox | ✅ Full |
 | Safari (iOS & macOS) | ✅ Full |
-| Mobile Chrome / Safari | ✅ Full (touch events handled) |
+| Mobile Chrome / Safari | ✅ Full — touch events handled |
 
-The game uses `Math.imul` for the PRNG (polyfillable), `URLSearchParams`, `navigator.clipboard`, and `navigator.share` — all widely supported. Clipboard fallback uses `document.execCommand('copy')` for older environments.
+Uses `Math.imul`, `URLSearchParams`, `navigator.clipboard`, and `navigator.share` — all widely supported. Clipboard falls back to `document.execCommand('copy')` for older environments.
 
 ---
 
 ## 🤝 Contributing
 
-Contributions are welcome! Here are some ideas:
+Contributions are welcome! Some ideas for future features:
 
 - 🌐 Spectator mode — watch a live game without playing
-- 🔄 Rematch without leaving the room
-- 🎵 Sound effects and completion animations
-- 🏆 All-time leaderboard (vs. just today for daily)
-- 📷 Gallery of previous daily puzzle images
+- 🔄 Rematch button — play again without leaving the room
+- 🎵 Sound effects and tile-snap animations
+- 🏆 All-time leaderboard (beyond today's daily)
+- 📷 Gallery of past daily puzzle images
 
-Feel free to open an issue or pull request!
+Feel free to open an issue or pull request.
 
 ---
 
@@ -328,6 +330,5 @@ This project is open source. See the repository for license details.
 ---
 
 <p align="center">
-  Built with ❤️ as a portfolio project · Playable on <a href="https://pixelforge0460.itch.io/puzzle-race">itch.io</a>
+  Built with ❤️ as a portfolio project &nbsp;·&nbsp; Playable on <a href="https://pixelforge0460.itch.io/puzzle-race">itch.io</a>
 </p>
-]]>
